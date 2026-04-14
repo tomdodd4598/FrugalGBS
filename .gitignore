@@ -1,0 +1,90 @@
+# Mercurial:
+/.hg*
+
+# IntelliJ config files:
+/.idea
+/.gradle
+/gradle
+/project
+
+# Eclipse config files:
+/.classpath
+/.cproject
+/.project
+/.settings
+
+# QtCreator config files:
+/*.config
+/*.creator
+/*.creator.user
+/*.files
+/*.includes
+/*.autosave
+/CMakeLists.txt.user*
+
+# Mac Finder:
+/.DS_Store
+
+# CLion/IntelliJ
+/*cmake-build-debug
+/.idea/*
+
+# Visual Studio:
+/.vs
+/*.sln
+/*.*proj*
+
+# VS Code:
+/.vscode
+
+/*~
+/*/__pycache__
+/.bsp
+/bin
+/build*
+/dist-newstyle
+/node_modules
+/obj
+/out
+/target
+/tmp
+/vscode-haskell-config
+/x64
+
+/.devcontainer
+/*.code-workspace
+/*.exe
+/*.iml
+/*.luac
+/*.pyc
+/*.sbt
+/.dart_tool
+/.packages
+/analysis_options.yaml
+/build.bat
+/env.bat
+/pubspec.*
+*.lnk
+*.url
+*.deb
+*.sh
+*.bat
+
+.*/
+
+/Catch2
+/catch2
+/Eigen3
+/eigen3
+/xsimd
+
+/jiuzhang
+
+/__pycache__
+/cache
+/data/jiuzhang/covariance_matrices
+/data/jiuzhang/data_correlators
+/data/jiuzhang/data_cumulants
+/data/jiuzhang/bitstring_samples
+/plots
+/results
