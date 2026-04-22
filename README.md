@@ -1,3 +1,6 @@
+[![a](https://img.shields.io/static/v1?label=arXiv&message=arXiv:2511.14923&color=active&style=flat-square)](https://arxiv.org/abs/arXiv:2511.14923)
+
+
 FrugalGBS
 =========
 
