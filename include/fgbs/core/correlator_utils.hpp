@@ -1,7 +1,7 @@
 #ifndef FGBS_CORE_CORRELATOR_UTILS_HPP
 #define FGBS_CORE_CORRELATOR_UTILS_HPP
 
-#include "fgbs/core/fgbs_structs.hpp"
+#include "fgbs/core/structs.hpp"
 #include "fgbs/core/math_utils.hpp"
 #include "fgbs/core/matrix_utils.hpp"
 #include "fgbs/core/slice.hpp"

@@ -1,7 +1,7 @@
 #ifndef FGBS_GPU_CUMULANTS_CUH
 #define FGBS_GPU_CUMULANTS_CUH
 
-#include "fgbs/core/fgbs_structs.hpp"
+#include "fgbs/core/structs.hpp"
 #include "fgbs/core/result.hpp"
 #include "fgbs/core/type_utils.hpp"
 

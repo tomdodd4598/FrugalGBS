@@ -3,8 +3,8 @@
 
 #include "fgbs/gpu/gpu_common_impl.cuh"
 
-#include "fgbs/core/fgbs_consts.hpp"
-#include "fgbs/core/fgbs_validation.hpp"
+#include "fgbs/core/consts.hpp"
+#include "fgbs/core/validation.hpp"
 #include "fgbs/core/random_utils.hpp"
 #include "fgbs/core/thread_utils.hpp"
 

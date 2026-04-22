@@ -2,7 +2,7 @@
 #define FGBS_CPU_STATS_HPP
 
 #include "fgbs/core/bitstring_utils.hpp"
-#include "fgbs/core/fgbs_structs.hpp"
+#include "fgbs/core/structs.hpp"
 #include "fgbs/core/result.hpp"
 
 #include <vector>

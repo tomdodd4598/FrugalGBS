@@ -1,7 +1,7 @@
 #ifndef FGBS_CORE_INDEX_UTILS_HPP
 #define FGBS_CORE_INDEX_UTILS_HPP
 
-#include "fgbs/core/fgbs_consts.hpp"
+#include "fgbs/core/consts.hpp"
 #include "fgbs/core/type_utils.hpp"
 
 namespace fgbs {

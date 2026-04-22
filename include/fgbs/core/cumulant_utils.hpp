@@ -1,7 +1,7 @@
 #ifndef FGBS_CORE_CUMULANT_UTILS_HPP
 #define FGBS_CORE_CUMULANT_UTILS_HPP
 
-#include "fgbs/core/fgbs_structs.hpp"
+#include "fgbs/core/structs.hpp"
 #include "fgbs/core/math_utils.hpp"
 #include "fgbs/core/slice.hpp"
 #include "fgbs/core/type_utils.hpp"

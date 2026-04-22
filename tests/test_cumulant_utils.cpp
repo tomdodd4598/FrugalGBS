@@ -2,9 +2,9 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include "fgbs/core/cumulant_utils.hpp"
-#include "fgbs/core/fgbs_structs.hpp"
-#include "fgbs/fgbs_cumulants.hpp"
-#include "fgbs/fgbs_layout.hpp"
+#include "fgbs/core/structs.hpp"
+#include "fgbs/cumulants.hpp"
+#include "fgbs/layout.hpp"
 
 #include <vector>
 

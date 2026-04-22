@@ -2,8 +2,8 @@
 #define FGBS_CPU_SAMPLER_HPP
 
 #include "fgbs/core/bitstring_utils.hpp"
-#include "fgbs/core/fgbs_consts.hpp"
-#include "fgbs/core/fgbs_structs.hpp"
+#include "fgbs/core/consts.hpp"
+#include "fgbs/core/structs.hpp"
 #include "fgbs/core/random_simd.hpp"
 #include "fgbs/core/random_utils.hpp"
 #include "fgbs/core/result.hpp"

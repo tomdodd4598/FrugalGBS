@@ -1,7 +1,7 @@
 #ifndef FGBS_CORE_SUBLIST_UTILS_HPP
 #define FGBS_CORE_SUBLIST_UTILS_HPP
 
-#include "fgbs/core/fgbs_structs.hpp"
+#include "fgbs/core/structs.hpp"
 
 #include <vector>
 

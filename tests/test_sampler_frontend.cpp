@@ -1,10 +1,8 @@
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 
+#include "fgbs.hpp"
 #include "fgbs/cpu/cpu_stats.hpp"
-#include "fgbs/fgbs_sampler.hpp"
-#include "fgbs/fgbs_layout.hpp"
-#include "fgbs/fgbs_stats.hpp"
 #if FGBS_GPU_ENABLED
 #include "fgbs/gpu/gpu_utils.cuh"
 #endif

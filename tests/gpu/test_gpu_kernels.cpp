@@ -1,7 +1,7 @@
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 
-#include "fgbs/fgbs_data.hpp"
+#include "fgbs/data.hpp"
 #include "fgbs/gpu/gpu_cumulants.cuh"
 #include "fgbs/gpu/gpu_sampler.cuh"
 #include "fgbs/gpu/gpu_stats.cuh"

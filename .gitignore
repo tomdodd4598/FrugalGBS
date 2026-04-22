@@ -74,6 +74,8 @@
 
 /Catch2
 /catch2
+/Eigen
+/eigen
 /Eigen3
 /eigen3
 /xsimd

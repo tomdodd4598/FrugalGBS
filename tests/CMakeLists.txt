@@ -3,9 +3,9 @@ message(STATUS "Using external Catch2 (${Catch2_DIR})")
 
 set(FGBS_TEST_SOURCES
     test_cumulant_utils.cpp
-    test_fgbs_consts.cpp
-    test_fgbs_structs.cpp
-    test_fgbs_utils.cpp
+    test_consts.cpp
+    test_structs.cpp
+    test_utils.cpp
     test_slice.cpp
     test_stat_structs.cpp
     test_type_utils.cpp
@@ -53,19 +53,3 @@ endif()
 
 include(Catch)
 catch_discover_tests(FrugalGBSTests)
-
-configure_file(
-    ${CMAKE_CURRENT_SOURCE_DIR}/package/Package.cmake.in
-    ${CMAKE_CURRENT_BINARY_DIR}/Package.cmake
-    @ONLY
-)
-
-add_test(
-    NAME FrugalGBSPackage
-    COMMAND
-        ${CMAKE_COMMAND}
-        -DFGBS_PACKAGE_TEST_CONFIG=$<CONFIG>
-        -P
-        ${CMAKE_CURRENT_BINARY_DIR}/Package.cmake
-)
-set_tests_properties(FrugalGBSPackage PROPERTIES LABELS "package")

@@ -76,11 +76,11 @@ if(FGBS_ENABLE_CUDA)
 endif()
 
 set(FGBS_PUBLIC_HEADER_FILES
-    ${FGBS_PUBLIC_HEADER_DIR}/fgbs_cumulants.hpp
-    ${FGBS_PUBLIC_HEADER_DIR}/fgbs_data.hpp
-    ${FGBS_PUBLIC_HEADER_DIR}/fgbs_layout.hpp
-    ${FGBS_PUBLIC_HEADER_DIR}/fgbs_sampler.hpp
-    ${FGBS_PUBLIC_HEADER_DIR}/fgbs_stats.hpp
+    ${FGBS_PUBLIC_HEADER_DIR}/cumulants.hpp
+    ${FGBS_PUBLIC_HEADER_DIR}/data.hpp
+    ${FGBS_PUBLIC_HEADER_DIR}/layout.hpp
+    ${FGBS_PUBLIC_HEADER_DIR}/sampler.hpp
+    ${FGBS_PUBLIC_HEADER_DIR}/stats.hpp
 )
 
 include(CTest)
@@ -118,6 +118,11 @@ install(
 install(
     FILES ${FGBS_PUBLIC_HEADER_FILES}
     DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/fgbs
+)
+
+install(
+    FILES ${FGBS_SOURCE_INCLUDE_DIR}/fgbs.hpp
+    DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
 )
 
 install(

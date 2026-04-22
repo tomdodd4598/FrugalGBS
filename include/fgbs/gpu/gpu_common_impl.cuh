@@ -4,8 +4,8 @@
 #include "fgbs/gpu/gpu_structs.cuh"
 #include "fgbs/gpu/gpu_utils.cuh"
 
-#include "fgbs/core/fgbs_structs.hpp"
-#include "fgbs/core/fgbs_validation.hpp"
+#include "fgbs/core/structs.hpp"
+#include "fgbs/core/validation.hpp"
 #include "fgbs/core/macro_utils.hpp"
 #include "fgbs/core/result.hpp"
 #include "fgbs/core/thread_utils.hpp"

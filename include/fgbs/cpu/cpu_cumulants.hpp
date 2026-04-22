@@ -2,8 +2,8 @@
 #define FGBS_CPU_CUMULANTS_HPP
 
 #include "fgbs/core/cumulant_utils.hpp"
-#include "fgbs/core/fgbs_consts.hpp"
-#include "fgbs/core/fgbs_structs.hpp"
+#include "fgbs/core/consts.hpp"
+#include "fgbs/core/structs.hpp"
 #include "fgbs/core/result.hpp"
 
 #include <vector>

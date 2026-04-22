@@ -19,7 +19,7 @@ function(fgbs_apply_target_build_settings TARGET_NAME)
 endfunction()
 
 add_library(fgbs_frontend STATIC
-    fgbs_layout.cpp
+    layout.cpp
     core/correlator_utils.cpp
     core/cumulant_utils.cpp
     core/file_utils.cpp
