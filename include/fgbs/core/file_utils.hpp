@@ -109,11 +109,13 @@ Result<void> write_file(FILENAME&& file_name, std::ios::openmode mode, FUNCTION&
 
 template<typename T>
 void write_data(std::ofstream& file, Slice<T> data) {
+    static_assert(std::is_trivially_copyable_v<T>, "Binary serialization requires trivially copyable element types.");
     file.write(reinterpret_cast<char const*>(data.data()), sizeof(T) * data.size());
 }
 
 template<typename T>
 void serialize_internal(std::ofstream& file, std::vector<T> const& vec) {
+    static_assert(std::is_trivially_copyable_v<T>, "serialize<T> requires T to be trivially copyable.");
     write_data(file, Slice<T>{vec.data(), vec.size()});
 }
 

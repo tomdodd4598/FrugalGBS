@@ -20,14 +20,14 @@ namespace fgbs {
 
 template<usize N>
 Result<SamplingTarget<N>> generate_sampling_target(BitstringLayout<N> const& bitstring_layout, CumulantLayout<N> const& cumulant_layout, Matrix<f64> const& cov_matrix) {
-    FGBS_INTERNAL_VALIDATE_OR_RETURN(validate_bitstring_layout(bitstring_layout));
-    FGBS_INTERNAL_VALIDATE_OR_RETURN(validate_cumulant_layout<N>(bitstring_layout, cumulant_layout));
-    FGBS_INTERNAL_VALIDATE_OR_RETURN(validate_cov_matrix(cov_matrix, N));
+    FGBS_VALIDATE_OR_RETURN(validate_bitstring_layout(bitstring_layout));
+    FGBS_VALIDATE_OR_RETURN(validate_cumulant_layout<N>(bitstring_layout, cumulant_layout));
+    FGBS_VALIDATE_OR_RETURN(validate_cov_matrix(cov_matrix, N));
 
     auto correlator_vec = compute_correlator_vec<N>(bitstring_layout, cov_matrix);
 
     auto correlator_cumulants_result = compute_cumulants<N>(bitstring_layout, cumulant_layout, correlator_vec, 0, false);
-    FGBS_INTERNAL_VALIDATE_OR_RETURN_CTX(correlator_cumulants_result, "Failed to compute correlator cumulants: ");
+    FGBS_VALIDATE_OR_RETURN_CTX(correlator_cumulants_result, "Failed to compute correlator cumulants: ");
 
     auto correlator_cumulant_vec = std::move(correlator_cumulants_result.value());
     if (correlator_cumulant_vec.size() != bitstring_layout.len) {
@@ -44,22 +44,22 @@ Result<SamplingTarget<N>> generate_sampling_target(BitstringLayout<N> const& bit
 
 template<usize N>
 Result<std::vector<real>> generate_correlator_vec(BitstringLayout<N> const& bitstring_layout, Matrix<f64> const& cov_matrix) {
-    FGBS_INTERNAL_VALIDATE_OR_RETURN(validate_bitstring_layout(bitstring_layout));
-    FGBS_INTERNAL_VALIDATE_OR_RETURN(validate_cov_matrix(cov_matrix, N));
+    FGBS_VALIDATE_OR_RETURN(validate_bitstring_layout(bitstring_layout));
+    FGBS_VALIDATE_OR_RETURN(validate_cov_matrix(cov_matrix, N));
     return Ok<std::vector<real>>{compute_correlator_vec<N>(bitstring_layout, cov_matrix)};
 }
 
 template<usize N>
 Result<std::vector<real>> generate_moment_cumulant_vec(BitstringLayout<N> const& bitstring_layout, CumulantLayout<N> const& cumulant_layout, std::vector<real> const& correlator_vec) {
-    FGBS_INTERNAL_VALIDATE_OR_RETURN(validate_bitstring_layout(bitstring_layout));
-    FGBS_INTERNAL_VALIDATE_OR_RETURN(validate_cumulant_layout<N>(bitstring_layout, cumulant_layout));
+    FGBS_VALIDATE_OR_RETURN(validate_bitstring_layout(bitstring_layout));
+    FGBS_VALIDATE_OR_RETURN(validate_cumulant_layout<N>(bitstring_layout, cumulant_layout));
 
     if (correlator_vec.size() != bitstring_layout.len) {
         return Err{"Correlator vector has invalid length."};
     }
 
     auto correlator_cumulants_result = compute_cumulants<N>(bitstring_layout, cumulant_layout, correlator_vec, 0, false);
-    FGBS_INTERNAL_VALIDATE_OR_RETURN_CTX(correlator_cumulants_result, "Failed to compute correlator cumulants: ");
+    FGBS_VALIDATE_OR_RETURN_CTX(correlator_cumulants_result, "Failed to compute correlator cumulants: ");
 
     auto correlator_cumulants = std::move(correlator_cumulants_result.value());
     if (correlator_cumulants.size() != bitstring_layout.len) {
@@ -78,15 +78,15 @@ Result<std::vector<real>> generate_moment_cumulant_vec(BitstringLayout<N> const&
 
 template<usize N>
 Result<std::vector<real>> generate_moment_vec(BitstringLayout<N> const& bitstring_layout, CumulantLayout<N> const& cumulant_layout, std::vector<real> const& moment_cumulant_vec) {
-    FGBS_INTERNAL_VALIDATE_OR_RETURN(validate_bitstring_layout(bitstring_layout));
-    FGBS_INTERNAL_VALIDATE_OR_RETURN(validate_cumulant_layout<N>(bitstring_layout, cumulant_layout));
+    FGBS_VALIDATE_OR_RETURN(validate_bitstring_layout(bitstring_layout));
+    FGBS_VALIDATE_OR_RETURN(validate_cumulant_layout<N>(bitstring_layout, cumulant_layout));
 
     if (moment_cumulant_vec.size() != bitstring_layout.len) {
         return Err{"Moment-cumulant vector has invalid length."};
     }
 
     auto moments_result = compute_cumulants<N>(bitstring_layout, cumulant_layout, moment_cumulant_vec, 0, true);
-    FGBS_INTERNAL_VALIDATE_OR_RETURN_CTX(moments_result, "Failed to compute moments: ");
+    FGBS_VALIDATE_OR_RETURN_CTX(moments_result, "Failed to compute moments: ");
 
     if (moments_result.value().size() != bitstring_layout.len) {
         return Err{"Failed to compute moments."};
@@ -97,8 +97,8 @@ Result<std::vector<real>> generate_moment_vec(BitstringLayout<N> const& bitstrin
 
 template<usize N>
 Result<StatsTarget<N>> generate_stats_target(BitstringLayout<N> const& bitstring_layout, SublistLayout<N> const& sublist_layout, std::vector<real> const& moment_cumulant_vec) {
-    FGBS_INTERNAL_VALIDATE_OR_RETURN(validate_bitstring_layout(bitstring_layout));
-    FGBS_INTERNAL_VALIDATE_OR_RETURN(validate_sublist_layout(bitstring_layout, sublist_layout));
+    FGBS_VALIDATE_OR_RETURN(validate_bitstring_layout(bitstring_layout));
+    FGBS_VALIDATE_OR_RETURN(validate_sublist_layout(bitstring_layout, sublist_layout));
 
     if (moment_cumulant_vec.size() != bitstring_layout.len) {
         return Err{"Moment-cumulant vector has invalid length."};

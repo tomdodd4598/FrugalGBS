@@ -19,7 +19,7 @@ namespace fgbs {
 
 template<usize N>
 Result<std::vector<Bitstring<N>>> generate_samples(BitstringLayout<N> const& bitstring_layout, SamplingTarget<N> const& sampling_target, usize sample_count, uint seed) {
-    FGBS_INTERNAL_VALIDATE_OR_RETURN(validate_sampling_target<N>(bitstring_layout, sampling_target));
+    FGBS_VALIDATE_OR_RETURN(validate_sampling_target<N>(bitstring_layout, sampling_target));
 
     #if FGBS_GPU_ENABLED
     auto samples_result = gpu::generate_samples<N>(bitstring_layout, sampling_target, sample_count, seed);
@@ -27,7 +27,7 @@ Result<std::vector<Bitstring<N>>> generate_samples(BitstringLayout<N> const& bit
     auto samples_result = cpu::generate_samples<N>(bitstring_layout, sampling_target, sample_count, seed);
     #endif
 
-    FGBS_INTERNAL_VALIDATE_OR_RETURN_CTX(samples_result, "Failed to generate samples: ");
+    FGBS_VALIDATE_OR_RETURN_CTX(samples_result, "Failed to generate samples: ");
 
     auto samples = std::move(samples_result.value());
     if (samples.size() != sample_count) {

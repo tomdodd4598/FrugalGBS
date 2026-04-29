@@ -18,6 +18,14 @@ TEST_CASE("Mean and variance helpers match expected values", "[stats]") {
     REQUIRE(compute_variance(std::vector<f64>{1.0}) == Catch::Approx(0.0));
 }
 
+TEST_CASE("compute_sums supports generic template instantiations", "[stats]") {
+    const std::vector<std::vector<int>> values{{1, 2, 3}, {5, 7, 11}};
+    const auto sums = compute_sums<f64, int>(values, 2.0);
+
+    const std::vector<f64> expected{3.0, 4.5, 7.0};
+    REQUIRE(sums == expected);
+}
+
 TEST_CASE("Resampling preserves paired data alignment", "[stats]") {
     std::vector<int> xs(20);
     std::iota(xs.begin(), xs.end(), 0);

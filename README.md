@@ -30,10 +30,11 @@ cmake -S xsimd -B build/xsimd \
 cmake --install build/xsimd
 ```
 
-3. Configure, build, and locally install FrugalGBS:
+3. Clone, configure, build, and locally install FrugalGBS:
 
 ```bash
-cmake -S . -B build/fgbs \
+git clone https://github.com/tomdodd4598/FrugalGBS.git
+cmake -S FrugalGBS -B build/fgbs \
   -DBUILD_TESTING=OFF \
   -DFGBS_ENABLE_CUDA=OFF \
   -DFGBS_EIGEN3_DIR="$PWD/.local/lib/share/eigen3/cmake" \

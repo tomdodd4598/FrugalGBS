@@ -26,7 +26,6 @@ add_library(fgbs_frontend STATIC
     core/matrix_utils.cpp
     core/mmpy_format.cpp
     core/result.cpp
-    core/stat_utils.cpp
     core/string_utils.cpp
     core/thread_utils.cpp
     core/time_utils.cpp

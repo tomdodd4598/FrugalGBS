@@ -46,4 +46,8 @@ TEST_CASE("Tuple and pointer overloads are formatted correctly", "[mmpy]") {
     std::string value = "payload";
     REQUIRE(mm_format(&value) == "payload");
     REQUIRE(py_format(&value) == "payload");
+
+    std::string* null_value = nullptr;
+    REQUIRE(mm_format(null_value) == "null");
+    REQUIRE(py_format(null_value) == "null");
 }

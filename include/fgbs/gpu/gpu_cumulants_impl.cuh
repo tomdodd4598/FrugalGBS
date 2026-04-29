@@ -76,7 +76,7 @@ Result<std::vector<real>> compute_cumulants(BitstringLayout<N> const& bitstring_
                 return;
             }
 
-            FGBS_INTERNAL_THREAD_VALIDATE_OR_RETURN(thread_state, cuda_result(cudaSetDevice(device_ids[i]), "GPU cumulant computation failed at cudaSetDevice"));
+            FGBS_THREAD_VALIDATE_OR_RETURN(thread_state, cuda_result(cudaSetDevice(device_ids[i]), "GPU cumulant computation failed at cudaSetDevice"));
 
             const auto partial_cumulant_begin = cumulant_chunk_indices[i];
             const auto partial_cumulant_count = cumulant_chunk_indices[i + 1] - partial_cumulant_begin;
@@ -96,13 +96,13 @@ Result<std::vector<real>> compute_cumulants(BitstringLayout<N> const& bitstring_
             DeviceData<usize> d_cumulant_index_vec(cumulant_layout.cumulant_index_vec);
             DeviceData<usize> d_index_arrays(FGBS_INTERNAL_PTR_CAST(usize const*, gbs_index_arrays<N>.data()), (N + 1) * (N + 1));
             DeviceData<real> d_coeff_vec(compute_cumulant_coeff_vec(cumulant_layout, sample_count, from_cumulants));
-            FGBS_INTERNAL_THREAD_VALIDATE_OR_RETURN_CTX(thread_state, validate_device_data(d_cumulants, d_data, d_order_vec, d_ones_vec, d_cumulant_term_range_vec, d_cumulant_order_range_vec, d_cumulant_index_range_vec, d_cumulant_term_vec, d_cumulant_order_vec, d_cumulant_index_vec, d_index_arrays, d_coeff_vec), "GPU cumulant computation failed: ");
+            FGBS_THREAD_VALIDATE_OR_RETURN_CTX(thread_state, validate_device_data(d_cumulants, d_data, d_order_vec, d_ones_vec, d_cumulant_term_range_vec, d_cumulant_order_range_vec, d_cumulant_index_range_vec, d_cumulant_term_vec, d_cumulant_order_vec, d_cumulant_index_vec, d_index_arrays, d_coeff_vec), "GPU cumulant computation failed: ");
 
-            FGBS_INTERNAL_THREAD_VALIDATE_OR_RETURN_CTX(thread_state, FGBS_INTERNAL_RUN_KERNEL(compute_cumulants<N>, 256, partial_cumulant_count, d_cumulants.ptr(), partial_cumulant_count, d_data.ptr(), d_order_vec.ptr(), d_ones_vec.ptr(), d_cumulant_term_range_vec.ptr(), d_cumulant_order_range_vec.ptr(), d_cumulant_index_range_vec.ptr(), d_cumulant_term_vec.ptr(), d_cumulant_order_vec.ptr(), d_cumulant_index_vec.ptr(), d_index_arrays.ptr(), d_coeff_vec.ptr(), cutoff_order), "GPU cumulant computation failed: ");
+            FGBS_THREAD_VALIDATE_OR_RETURN_CTX(thread_state, FGBS_INTERNAL_RUN_KERNEL(compute_cumulants<N>, 256, partial_cumulant_count, d_cumulants.ptr(), partial_cumulant_count, d_data.ptr(), d_order_vec.ptr(), d_ones_vec.ptr(), d_cumulant_term_range_vec.ptr(), d_cumulant_order_range_vec.ptr(), d_cumulant_index_range_vec.ptr(), d_cumulant_term_vec.ptr(), d_cumulant_order_vec.ptr(), d_cumulant_index_vec.ptr(), d_index_arrays.ptr(), d_coeff_vec.ptr(), cutoff_order), "GPU cumulant computation failed: ");
 
-            FGBS_INTERNAL_THREAD_VALIDATE_OR_RETURN(thread_state, cuda_result(cudaDeviceSynchronize(), "GPU cumulant computation failed at cudaDeviceSynchronize"));
+            FGBS_THREAD_VALIDATE_OR_RETURN(thread_state, cuda_result(cudaDeviceSynchronize(), "GPU cumulant computation failed at cudaDeviceSynchronize"));
 
-            FGBS_INTERNAL_THREAD_VALIDATE_OR_RETURN_CTX(thread_state, d_cumulants.copy_to_host(&cumulants[partial_cumulant_begin]), "GPU cumulant computation failed: ");
+            FGBS_THREAD_VALIDATE_OR_RETURN_CTX(thread_state, d_cumulants.copy_to_host(&cumulants[partial_cumulant_begin]), "GPU cumulant computation failed: ");
         }));
     }
 

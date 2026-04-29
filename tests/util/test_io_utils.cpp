@@ -2,6 +2,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include "fgbs/core/io_utils.hpp"
+#include "fgbs/core/string_utils.hpp"
 
 #include <limits>
 #include <sstream>
@@ -17,8 +18,9 @@ TEST_CASE("set_real_precision configures stream precision for real values", "[io
     ss << value;
 
     const auto text = ss.str();
-    REQUIRE(text.size() >= std::numeric_limits<real>::digits10 - 2);
+    REQUIRE(ss.precision() == std::numeric_limits<real>::max_digits10);
+    REQUIRE(text.size() >= std::numeric_limits<real>::max_digits10 - 2);
 
-    const auto parsed = std::stod(text);
-    REQUIRE(parsed == Catch::Approx(static_cast<double>(value)).epsilon(1e-5));
+    const auto parsed = str_to_real(text);
+    REQUIRE(parsed == Catch::Approx(static_cast<double>(value)).epsilon(FGBS_REAL_PRECISION < 2 ? 1e-6 : 1e-12));
 }

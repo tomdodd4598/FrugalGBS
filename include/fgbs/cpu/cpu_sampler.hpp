@@ -23,11 +23,11 @@
 #include <vector>
 
 #if defined(_MSC_VER)
-#define FGBS_INTERNAL_SAMPLER_RESTRICT __restrict
+#define FGBS_INTERNAL_RESTRICT __restrict
 #elif defined(__clang__) || defined(__GNUC__)
-#define FGBS_INTERNAL_SAMPLER_RESTRICT __restrict__
+#define FGBS_INTERNAL_RESTRICT __restrict__
 #else
-#define FGBS_INTERNAL_SAMPLER_RESTRICT
+#define FGBS_INTERNAL_RESTRICT
 #endif
 
 namespace fgbs {
@@ -170,7 +170,7 @@ template<usize N, typename T>
 using SampleResult = std::conditional_t<std::is_same_v<T, ProbSimd>, SampleBatch<N>, Bitstring<N>>;
 
 template<usize N, typename T>
-T get_partial_marginal(T const* FGBS_INTERNAL_SAMPLER_RESTRICT marginal_arr, usize begin, usize end) {
+T get_partial_marginal(T const* FGBS_INTERNAL_RESTRICT marginal_arr, usize begin, usize end) {
     if (begin == end) {
         return get_one<T>();
     }
@@ -178,22 +178,22 @@ T get_partial_marginal(T const* FGBS_INTERNAL_SAMPLER_RESTRICT marginal_arr, usi
 }
 
 template<usize N, typename T>
-void set_partial_marginal(T* FGBS_INTERNAL_SAMPLER_RESTRICT marginal_arr, usize begin, usize end, T marginal) {
+void set_partial_marginal(T* FGBS_INTERNAL_RESTRICT marginal_arr, usize begin, usize end, T marginal) {
     marginal_arr[begin + end * (end - 1) / 2] = marginal;
 }
 
 template<usize N, typename T>
-T get_elided_marginal(T const* FGBS_INTERNAL_SAMPLER_RESTRICT marginal_arr, usize elided, usize end) {
+T get_elided_marginal(T const* FGBS_INTERNAL_RESTRICT marginal_arr, usize elided, usize end) {
     return marginal_arr[elided + end * (end - 1) / 2];
 }
 
 template<usize N, typename T>
-void set_elided_marginal(T* FGBS_INTERNAL_SAMPLER_RESTRICT marginal_arr, usize elided, usize end, T marginal) {
+void set_elided_marginal(T* FGBS_INTERNAL_RESTRICT marginal_arr, usize elided, usize end, T marginal) {
     marginal_arr[elided + end * (end - 1) / 2] = marginal;
 }
 
 template<usize N, typename T>
-T get_partial_elided_marginal(T const* FGBS_INTERNAL_SAMPLER_RESTRICT partial_marginal_arr, T const* FGBS_INTERNAL_SAMPLER_RESTRICT partial_elided_marginal_arr, usize begin, usize elided, usize end) {
+T get_partial_elided_marginal(T const* FGBS_INTERNAL_RESTRICT partial_marginal_arr, T const* FGBS_INTERNAL_RESTRICT partial_elided_marginal_arr, usize begin, usize elided, usize end) {
     if (begin == elided) {
         return get_partial_marginal<N>(partial_marginal_arr, begin + 1, end);
     }
@@ -201,17 +201,17 @@ T get_partial_elided_marginal(T const* FGBS_INTERNAL_SAMPLER_RESTRICT partial_ma
 }
 
 template<usize N, typename T>
-void set_partial_elided_marginal(T* FGBS_INTERNAL_SAMPLER_RESTRICT marginal_arr, usize begin, usize elided, usize end, T marginal) {
+void set_partial_elided_marginal(T* FGBS_INTERNAL_RESTRICT marginal_arr, usize begin, usize elided, usize end, T marginal) {
     marginal_arr[begin + elided * (elided - 1) / 2 + end * (end - 1) * (end - 2) / 6] = marginal;
 }
 
 template<usize N, typename T>
-T get_double_elided_marginal(T const* FGBS_INTERNAL_SAMPLER_RESTRICT marginal_arr, usize first_elided, usize second_elided, usize end) {
+T get_double_elided_marginal(T const* FGBS_INTERNAL_RESTRICT marginal_arr, usize first_elided, usize second_elided, usize end) {
     return marginal_arr[first_elided + second_elided * (second_elided - 1) / 2 + end * (end - 1) * (end - 2) / 6];
 }
 
 template<usize N, typename T>
-void set_double_elided_marginal(T* FGBS_INTERNAL_SAMPLER_RESTRICT marginal_arr, usize first_elided, usize second_elided, usize end, T marginal) {
+void set_double_elided_marginal(T* FGBS_INTERNAL_RESTRICT marginal_arr, usize first_elided, usize second_elided, usize end, T marginal) {
     marginal_arr[first_elided + second_elided * (second_elided - 1) / 2 + end * (end - 1) * (end - 2) / 6] = marginal;
 }
 
@@ -260,7 +260,7 @@ const auto parity_sign = 2 * parity_arr[i]; \
 prev_prob = clamped_prob(prev_prob * (real{0.5} + real{0.5} * parity_sign * sampling_target.first_correlator_cumulant_vec[i]) + parity_sign * zero_diff.get());
 
 template<usize N, typename T>
-void compute_partial_marginal(BitstringLayout<N> const& bitstring_layout, SamplingTarget<N> const& sampling_target, T* FGBS_INTERNAL_SAMPLER_RESTRICT partial_marginal_arr, T const* FGBS_INTERNAL_SAMPLER_RESTRICT partial_elided_marginal_arr, T const* FGBS_INTERNAL_SAMPLER_RESTRICT parity_arr, usize begin, usize end, usize marginal_order) {
+void compute_partial_marginal(BitstringLayout<N> const& bitstring_layout, SamplingTarget<N> const& sampling_target, T* FGBS_INTERNAL_RESTRICT partial_marginal_arr, T const* FGBS_INTERNAL_RESTRICT partial_elided_marginal_arr, T const* FGBS_INTERNAL_RESTRICT parity_arr, usize begin, usize end, usize marginal_order) {
     auto i = end - 1;
 
     auto prev_prob = get_partial_marginal<N>(partial_marginal_arr, begin, i);
@@ -304,7 +304,7 @@ second_mult *= get_partial_marginal<N>(partial_marginal_arr, J + 1, i);
 #define COMPUTE_ELIDED_MARGINAL_THIRD(L, K, J) zero_diff += second_mult * parity_arr[k] * sampling_target.correlator_cumulant_vec[third_cumulant_offset] * get_double_elided_marginal<N>(double_elided_marginal_arr, L, K, J);
 
 template<usize N, typename T>
-void compute_elided_marginal(BitstringLayout<N> const& bitstring_layout, SamplingTarget<N> const& sampling_target, T const* FGBS_INTERNAL_SAMPLER_RESTRICT partial_marginal_arr, T* FGBS_INTERNAL_SAMPLER_RESTRICT elided_marginal_arr, T const* FGBS_INTERNAL_SAMPLER_RESTRICT double_elided_marginal_arr, T const* FGBS_INTERNAL_SAMPLER_RESTRICT parity_arr, usize elided, usize end, usize marginal_order) {
+void compute_elided_marginal(BitstringLayout<N> const& bitstring_layout, SamplingTarget<N> const& sampling_target, T const* FGBS_INTERNAL_RESTRICT partial_marginal_arr, T* FGBS_INTERNAL_RESTRICT elided_marginal_arr, T const* FGBS_INTERNAL_RESTRICT double_elided_marginal_arr, T const* FGBS_INTERNAL_RESTRICT parity_arr, usize elided, usize end, usize marginal_order) {
     auto i = end - 1;
     auto prev_prob = get_elided_marginal<N>(elided_marginal_arr, elided, i);
     ProbSum<T> zero_diff{};
@@ -352,7 +352,7 @@ void compute_elided_marginal(BitstringLayout<N> const& bitstring_layout, Samplin
 #define COMPUTE_PARTIAL_ELIDED_MARGINAL_SECOND(K, J) zero_diff += second_parity * sampling_target.correlator_cumulant_vec[second_cumulant_offset] * get_partial_elided_marginal<N>(partial_marginal_arr, partial_elided_marginal_arr, begin, K, J) * get_partial_marginal<N>(partial_marginal_arr, J + 1, i);
 
 template<usize N, typename T>
-void compute_partial_elided_marginal(BitstringLayout<N> const& bitstring_layout, SamplingTarget<N> const& sampling_target, T const* FGBS_INTERNAL_SAMPLER_RESTRICT partial_marginal_arr, T* FGBS_INTERNAL_SAMPLER_RESTRICT partial_elided_marginal_arr, T const* FGBS_INTERNAL_SAMPLER_RESTRICT parity_arr, usize begin, usize elided, usize end, usize marginal_order) {
+void compute_partial_elided_marginal(BitstringLayout<N> const& bitstring_layout, SamplingTarget<N> const& sampling_target, T const* FGBS_INTERNAL_RESTRICT partial_marginal_arr, T* FGBS_INTERNAL_RESTRICT partial_elided_marginal_arr, T const* FGBS_INTERNAL_RESTRICT parity_arr, usize begin, usize elided, usize end, usize marginal_order) {
     auto i = end - 1;
     auto prev_prob = get_partial_elided_marginal<N>(partial_marginal_arr, partial_elided_marginal_arr, begin, elided, i);
     ProbSum<T> zero_diff{};
@@ -383,7 +383,7 @@ void compute_partial_elided_marginal(BitstringLayout<N> const& bitstring_layout,
 #define COMPUTE_DOUBLE_ELIDED_MARGINAL_SECOND(L, K, J) zero_diff += second_parity * sampling_target.correlator_cumulant_vec[second_cumulant_offset] * get_double_elided_marginal<N>(double_elided_marginal_arr, L, K, J) * get_partial_marginal<N>(partial_marginal_arr, J + 1, i);
 
 template<usize N, typename T>
-void compute_double_elided_marginal(BitstringLayout<N> const& bitstring_layout, SamplingTarget<N> const& sampling_target, T const* FGBS_INTERNAL_SAMPLER_RESTRICT partial_marginal_arr, T* FGBS_INTERNAL_SAMPLER_RESTRICT double_elided_marginal_arr, T const* FGBS_INTERNAL_SAMPLER_RESTRICT parity_arr, usize first_elided, usize second_elided, usize end, usize marginal_order) {
+void compute_double_elided_marginal(BitstringLayout<N> const& bitstring_layout, SamplingTarget<N> const& sampling_target, T const* FGBS_INTERNAL_RESTRICT partial_marginal_arr, T* FGBS_INTERNAL_RESTRICT double_elided_marginal_arr, T const* FGBS_INTERNAL_RESTRICT parity_arr, usize first_elided, usize second_elided, usize end, usize marginal_order) {
     auto i = end - 1;
     auto prev_prob = get_double_elided_marginal<N>(double_elided_marginal_arr, first_elided, second_elided, i);
     ProbSum<T> zero_diff{};
@@ -416,7 +416,7 @@ void compute_double_elided_marginal(BitstringLayout<N> const& bitstring_layout, 
 }
 
 template<usize N, typename T>
-void update_result(UniformRandom<T>& rand, SampleResult<N, T>& result, T& prev_prob, T* FGBS_INTERNAL_SAMPLER_RESTRICT parity_arr, usize i, T zero_next_prob) {
+void update_result(UniformRandom<T>& rand, SampleResult<N, T>& result, T& prev_prob, T* FGBS_INTERNAL_RESTRICT parity_arr, usize i, T zero_next_prob) {
     const auto zero_prob = zero_next_prob / prev_prob;
 
     if constexpr (std::is_same_v<T, ProbSimd>) {
@@ -443,7 +443,7 @@ void update_result(UniformRandom<T>& rand, SampleResult<N, T>& result, T& prev_p
 }
 
 template<usize N, typename T>
-SampleResult<N, T> generate_sample(BitstringLayout<N> const& bitstring_layout, SamplingTarget<N> const& sampling_target, UniformRandom<T>& rand, T* FGBS_INTERNAL_SAMPLER_RESTRICT partial_marginal_arr, T* FGBS_INTERNAL_SAMPLER_RESTRICT elided_marginal_arr, T* FGBS_INTERNAL_SAMPLER_RESTRICT partial_elided_marginal_arr, T* FGBS_INTERNAL_SAMPLER_RESTRICT double_elided_marginal_arr) {
+SampleResult<N, T> generate_sample(BitstringLayout<N> const& bitstring_layout, SamplingTarget<N> const& sampling_target, UniformRandom<T>& rand, T* FGBS_INTERNAL_RESTRICT partial_marginal_arr, T* FGBS_INTERNAL_RESTRICT elided_marginal_arr, T* FGBS_INTERNAL_RESTRICT partial_elided_marginal_arr, T* FGBS_INTERNAL_RESTRICT double_elided_marginal_arr) {
     SampleResult<N, T> result{};
     T prev_prob = get_one<T>();
     T parity_arr[N];
@@ -601,7 +601,7 @@ Result<std::vector<Bitstring<N>>> generate_samples(BitstringLayout<N> const& bit
 #undef COMPUTE_ELIDED_MARGINAL_THIRD
 #undef COMPUTE_PARTIAL_ELIDED_MARGINAL_SECOND
 #undef COMPUTE_DOUBLE_ELIDED_MARGINAL_SECOND
-#undef FGBS_INTERNAL_SAMPLER_RESTRICT
+#undef FGBS_INTERNAL_RESTRICT
 
 }
 

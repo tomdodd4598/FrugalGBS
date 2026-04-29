@@ -526,7 +526,7 @@ Result<std::vector<Bitstring<N>>> generate_samples(BitstringLayout<N> const& bit
                 return;
             }
 
-            FGBS_INTERNAL_THREAD_VALIDATE_OR_RETURN(thread_state, cuda_result(cudaSetDevice(device_ids[i]), "GPU sample generation failed at cudaSetDevice"));
+            FGBS_THREAD_VALIDATE_OR_RETURN(thread_state, cuda_result(cudaSetDevice(device_ids[i]), "GPU sample generation failed at cudaSetDevice"));
 
             const auto sample_chunk_begin = sample_chunk_indices[i];
             const auto sample_chunk_size = sample_chunk_indices[i + 1] - sample_chunk_begin;
@@ -538,7 +538,7 @@ Result<std::vector<Bitstring<N>>> generate_samples(BitstringLayout<N> const& bit
             DeviceData<real> d_correlator_cumulants(sampling_target.correlator_cumulant_vec);
             DeviceData<real> d_first_correlator_cumulants(sampling_target.first_correlator_cumulant_vec);
             DeviceData<usize> d_index_arrays(FGBS_INTERNAL_PTR_CAST(usize const*, gbs_index_arrays<N>.data()), (N + 1) * (N + 1));
-            FGBS_INTERNAL_THREAD_VALIDATE_OR_RETURN_CTX(thread_state, validate_device_data(d_sum_indices, d_correlator_cumulants, d_first_correlator_cumulants, d_index_arrays), "GPU sample generation failed: ");
+            FGBS_THREAD_VALIDATE_OR_RETURN_CTX(thread_state, validate_device_data(d_sum_indices, d_correlator_cumulants, d_first_correlator_cumulants, d_index_arrays), "GPU sample generation failed: ");
 
             constexpr auto PARTIAL_MARGINAL_COUNT = device_partial_marginal_arr_size<N>();
             constexpr auto ELIDED_MARGINAL_COUNT = device_elided_marginal_arr_size<N>();
@@ -546,10 +546,10 @@ Result<std::vector<Bitstring<N>>> generate_samples(BitstringLayout<N> const& bit
             constexpr auto DOUBLE_ELIDED_MARGINAL_COUNT = device_double_elided_marginal_arr_size<N>();
 
             auto free_memory_result = get_free_memory();
-            FGBS_INTERNAL_THREAD_VALIDATE_OR_RETURN_CTX(thread_state, free_memory_result, "GPU sample generation failed: ");
+            FGBS_THREAD_VALIDATE_OR_RETURN_CTX(thread_state, free_memory_result, "GPU sample generation failed: ");
 
             auto max_threads_result = get_max_threads();
-            FGBS_INTERNAL_THREAD_VALIDATE_OR_RETURN_CTX(thread_state, max_threads_result, "GPU sample generation failed: ");
+            FGBS_THREAD_VALIDATE_OR_RETURN_CTX(thread_state, max_threads_result, "GPU sample generation failed: ");
 
             const auto free_memory = free_memory_result.value();
             const auto max_threads = max_threads_result.value();
@@ -596,30 +596,30 @@ Result<std::vector<Bitstring<N>>> generate_samples(BitstringLayout<N> const& bit
             DeviceData<real> d_elided_marginal_cache(ELIDED_MARGINAL_COUNT * sub_chunk_max_size);
             DeviceData<real> d_partial_elided_marginal_cache(PARTIAL_ELIDED_MARGINAL_COUNT * sub_chunk_max_size);
             DeviceData<real> d_double_elided_marginal_cache(DOUBLE_ELIDED_MARGINAL_COUNT * sub_chunk_max_size);
-            FGBS_INTERNAL_THREAD_VALIDATE_OR_RETURN_CTX(thread_state, validate_device_data(d_samples, d_rand_states, d_partial_marginal_cache, d_elided_marginal_cache, d_partial_elided_marginal_cache, d_double_elided_marginal_cache), "GPU sample generation failed: ");
+            FGBS_THREAD_VALIDATE_OR_RETURN_CTX(thread_state, validate_device_data(d_samples, d_rand_states, d_partial_marginal_cache, d_elided_marginal_cache, d_partial_elided_marginal_cache, d_double_elided_marginal_cache), "GPU sample generation failed: ");
 
-            FGBS_INTERNAL_THREAD_VALIDATE_OR_RETURN_CTX(thread_state, FGBS_INTERNAL_RUN_KERNEL(init_rand_states, 256, sub_chunk_max_size, d_rand_states.ptr(), sub_chunk_max_size, seeds[i], static_cast<ull>(sample_chunk_begin)), "GPU sample generation failed: ");
+            FGBS_THREAD_VALIDATE_OR_RETURN_CTX(thread_state, FGBS_INTERNAL_RUN_KERNEL(init_rand_states, 256, sub_chunk_max_size, d_rand_states.ptr(), sub_chunk_max_size, seeds[i], static_cast<ull>(sample_chunk_begin)), "GPU sample generation failed: ");
 
             cudaStream_t stream{};
             bool has_stream = false;
             bool host_registered = false;
 
-            FGBS_INTERNAL_THREAD_VALIDATE_OR_RETURN(thread_state, cuda_result(cudaStreamCreate(&stream), "GPU sample generation failed at cudaStreamCreate"));
+            FGBS_THREAD_VALIDATE_OR_RETURN(thread_state, cuda_result(cudaStreamCreate(&stream), "GPU sample generation failed at cudaStreamCreate"));
             has_stream = true;
 
             auto* samples_chunk = &samples[sample_chunk_begin];
-            FGBS_INTERNAL_THREAD_VALIDATE_OR_RETURN(thread_state, cuda_result(cudaHostRegister(samples_chunk, sizeof(Bitstring<N>) * sample_chunk_size, cudaHostRegisterDefault), "GPU sample generation failed at cudaHostRegister"));
+            FGBS_THREAD_VALIDATE_OR_RETURN(thread_state, cuda_result(cudaHostRegister(samples_chunk, sizeof(Bitstring<N>) * sample_chunk_size, cudaHostRegisterDefault), "GPU sample generation failed at cudaHostRegister"));
             host_registered = true;
 
             for (usize j = 0; j < sub_chunk_count && thread_state.ok(); ++j) {
                 const auto sub_chunk_begin = sub_chunk_indices[j];
                 const auto sub_chunk_size = sub_chunk_indices[j + 1] - sub_chunk_begin;
 
-                FGBS_INTERNAL_THREAD_VALIDATE_OR_BREAK(thread_state, cuda_result(cudaMemset(d_samples.ptr(), 0, sizeof(Bitstring<N>) * sub_chunk_size), "GPU sample generation failed at cudaMemset"));
+                FGBS_THREAD_VALIDATE_OR_BREAK(thread_state, cuda_result(cudaMemset(d_samples.ptr(), 0, sizeof(Bitstring<N>) * sub_chunk_size), "GPU sample generation failed at cudaMemset"));
 
-                FGBS_INTERNAL_THREAD_VALIDATE_OR_BREAK_CTX(thread_state, FGBS_INTERNAL_RUN_KERNEL_WITH_STREAM(generate_samples<N>, 128, sub_chunk_size, stream, d_samples.ptr(), sub_chunk_size, d_rand_states.ptr(), d_sum_indices.ptr(), d_correlator_cumulants.ptr(), d_first_correlator_cumulants.ptr(), d_index_arrays.ptr(), cutoff_order, d_partial_marginal_cache.ptr(), d_elided_marginal_cache.ptr(), d_partial_elided_marginal_cache.ptr(), d_double_elided_marginal_cache.ptr()), "GPU sample generation failed: ");
+                FGBS_THREAD_VALIDATE_OR_BREAK_CTX(thread_state, FGBS_INTERNAL_RUN_KERNEL_WITH_STREAM(generate_samples<N>, 128, sub_chunk_size, stream, d_samples.ptr(), sub_chunk_size, d_rand_states.ptr(), d_sum_indices.ptr(), d_correlator_cumulants.ptr(), d_first_correlator_cumulants.ptr(), d_index_arrays.ptr(), cutoff_order, d_partial_marginal_cache.ptr(), d_elided_marginal_cache.ptr(), d_partial_elided_marginal_cache.ptr(), d_double_elided_marginal_cache.ptr()), "GPU sample generation failed: ");
 
-                FGBS_INTERNAL_THREAD_VALIDATE_OR_BREAK(thread_state, cuda_result(cudaMemcpyAsync(&samples[sample_chunk_begin + sub_chunk_begin], d_samples.ptr(), sizeof(Bitstring<N>) * sub_chunk_size, cudaMemcpyDeviceToHost, stream), "GPU sample generation failed at cudaMemcpyAsync(DeviceToHost)"));
+                FGBS_THREAD_VALIDATE_OR_BREAK(thread_state, cuda_result(cudaMemcpyAsync(&samples[sample_chunk_begin + sub_chunk_begin], d_samples.ptr(), sizeof(Bitstring<N>) * sub_chunk_size, cudaMemcpyDeviceToHost, stream), "GPU sample generation failed at cudaMemcpyAsync(DeviceToHost)"));
             }
 
             if (has_stream) {

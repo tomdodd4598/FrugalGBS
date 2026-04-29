@@ -11,16 +11,16 @@ Matrix<f64> quad_cholesky(Matrix<f64> const& prev_sub_mat_l, std::vector<usize> 
 
     for (usize i = lower_right_quad_start_index; i < mat_size; ++i) {
         for (usize j = lower_right_quad_start_index; j < i; ++j) {
-            real y = 0.0;
+            f64 y = 0.0;
             for (usize k = 0; k < j; ++k) {
                 y += inner_sub_mat_l(i, k) * inner_sub_mat_l(j, k);
             }
             inner_sub_mat_l(i, j) = (mat(i, j) - y) / inner_sub_mat_l(j, j);
         }
 
-        real y = 0.0;
+        f64 y = 0.0;
         for (usize k = 0; k < i; ++k) {
-            const real z = inner_sub_mat_l(i, k);
+            const f64 z = inner_sub_mat_l(i, k);
             y += z * z;
         }
         inner_sub_mat_l(i, i) = std::sqrt(mat(i, i) - y);

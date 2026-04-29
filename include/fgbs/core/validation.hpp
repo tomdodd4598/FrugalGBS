@@ -11,7 +11,7 @@
 #include <cmath>
 #include <vector>
 
-#define FGBS_INTERNAL_VALIDATE_OR_RETURN(RESULT) \
+#define FGBS_VALIDATE_OR_RETURN(RESULT)          \
 do {                                             \
     auto&& _fgbs_result = (RESULT);              \
     if (!_fgbs_result.ok()) {                    \
@@ -20,7 +20,7 @@ do {                                             \
 }                                                \
 while (false)
 
-#define FGBS_INTERNAL_VALIDATE_OR_RETURN_CTX(RESULT, ...)                        \
+#define FGBS_VALIDATE_OR_RETURN_CTX(RESULT, ...)                                 \
 do {                                                                             \
     auto&& _fgbs_result = (RESULT);                                              \
     if (!_fgbs_result.ok()) {                                                    \
@@ -89,29 +89,48 @@ Result<void> validate_cov_matrix(MATRIX&& cov_matrix, usize mode_count) {
 
 template<usize N>
 Result<void> validate_bitstring_layout(BitstringLayout<N> const& bitstring_layout) {
-    FGBS_INTERNAL_VALIDATE_OR_RETURN(validate_cutoff_order<N>(bitstring_layout.cutoff_order));
+    FGBS_VALIDATE_OR_RETURN(validate_cutoff_order<N>(bitstring_layout.cutoff_order));
     if (bitstring_layout.order_vec.size() != bitstring_layout.len || bitstring_layout.ones_vec.size() != bitstring_layout.cutoff_order * bitstring_layout.len) {
         return Err{"Bitstring layout is missing required bitstring metadata."};
     }
     if (bitstring_layout.layout_bitstring_vec.size() != bitstring_layout.len) {
         return Err{"Bitstring layout is missing required layout-bitstring data."};
     }
-    for (usize i = 0; i < bitstring_layout.len; ++i) {
-        if (bitstring_layout.order_vec[i] > bitstring_layout.cutoff_order) {
-            return Err{build_string("Bitstring layout order at index ", i, " exceeds cutoff order.")};
+
+    const auto len = bitstring_layout.len;
+    const auto cutoff_order = bitstring_layout.cutoff_order;
+    const auto ones_size = bitstring_layout.ones_vec.size();
+
+    usize first_invalid_order = len;
+    usize first_invalid_ones_index = ones_size;
+
+    #pragma omp parallel for default(none) firstprivate(len, cutoff_order) shared(bitstring_layout) reduction(min : first_invalid_order, first_invalid_ones_index)
+    for (usize i = 0; i < len; ++i) {
+        if (bitstring_layout.order_vec[i] > cutoff_order && i < first_invalid_order) {
+            first_invalid_order = i;
+        }
+
+        const auto ones_begin = cutoff_order * i;
+        for (usize j = 0; j < cutoff_order; ++j) {
+            const auto ones_index = ones_begin + j;
+            if (bitstring_layout.ones_vec[ones_index] >= N && ones_index < first_invalid_ones_index) {
+                first_invalid_ones_index = ones_index;
+            }
         }
     }
-    for (usize i = 0; i < bitstring_layout.ones_vec.size(); ++i) {
-        if (bitstring_layout.ones_vec[i] >= N) {
-            return Err{build_string("Bitstring layout one-index value at index ", i, " exceeds sampler size.")};
-        }
+
+    if (first_invalid_order != len) {
+        return Err{build_string("Bitstring layout order at index ", first_invalid_order, " exceeds cutoff order.")};
+    }
+    if (first_invalid_ones_index != ones_size) {
+        return Err{build_string("Bitstring layout one-index value at index ", first_invalid_ones_index, " exceeds sampler size.")};
     }
     return Ok<void>{};
 }
 
 template<usize N>
 Result<void> validate_cumulant_layout(BitstringLayout<N> const& bitstring_layout, CumulantLayout<N> const& cumulant_layout) {
-    FGBS_INTERNAL_VALIDATE_OR_RETURN(validate_cutoff_order<N>(cumulant_layout.cutoff_order));
+    FGBS_VALIDATE_OR_RETURN(validate_cutoff_order<N>(cumulant_layout.cutoff_order));
     if (cumulant_layout.cutoff_order != bitstring_layout.cutoff_order) {
         return Err{"Bitstring layout and cumulant layout cutoff orders do not match."};
     }
@@ -143,6 +162,9 @@ Result<void> validate_cumulant_layout(BitstringLayout<N> const& bitstring_layout
 
         usize expected_order_count = 0;
         for (usize j = term_begin; j < term_end; ++j) {
+            if (cumulant_layout.cumulant_term_vec[j] == 0) {
+                return Err{"Cumulant layout contains a zero-arity cumulant term."};
+            }
             expected_order_count += cumulant_layout.cumulant_term_vec[j];
         }
         if (expected_order_count != order_end - order_begin) {
@@ -167,7 +189,7 @@ Result<void> validate_cumulant_layout(BitstringLayout<N> const& bitstring_layout
 
 template<usize N>
 Result<void> validate_sublist_layout(BitstringLayout<N> const& bitstring_layout, SublistLayout<N> const& sublist_layout) {
-    FGBS_INTERNAL_VALIDATE_OR_RETURN(validate_cutoff_order<N>(sublist_layout.cutoff_order));
+    FGBS_VALIDATE_OR_RETURN(validate_cutoff_order<N>(sublist_layout.cutoff_order));
     if (sublist_layout.cutoff_order != bitstring_layout.cutoff_order) {
         return Err{"Bitstring layout and sublist layout cutoff orders do not match."};
     }
@@ -202,18 +224,36 @@ Result<void> validate_sublist_layout(BitstringLayout<N> const& bitstring_layout,
         return Err{"Sublist layout is missing required ones sublists."};
     }
 
-    for (usize i = 0; i < bitstring_layout.len; ++i) {
+    const auto len = bitstring_layout.len;
+
+    usize first_invalid_order = len;
+    usize first_invalid_sublist_index = len;
+
+    #pragma omp parallel for default(none) firstprivate(len, order_count) shared(bitstring_layout, sublist_layout) reduction(min : first_invalid_order, first_invalid_sublist_index)
+    for (usize i = 0; i < len; ++i) {
         const auto sublist_index = sublist_layout.sublist_index_vec[i];
         if (sublist_index == INVALID_INDEX) {
             continue;
         }
         const auto order = static_cast<usize>(bitstring_layout.order_vec[i]);
         if (order >= order_count) {
-            return Err{"Sublist layout references an invalid bitstring order."};
+            if (i < first_invalid_order) {
+                first_invalid_order = i;
+            }
+            continue;
         }
         if (sublist_index >= sublist_layout.sublist_size_vec[order]) {
-            return Err{"Sublist layout index metadata contains out-of-range sublist indices."};
+            if (i < first_invalid_sublist_index) {
+                first_invalid_sublist_index = i;
+            }
         }
+    }
+
+    if (first_invalid_order != len) {
+        return Err{"Sublist layout references an invalid bitstring order."};
+    }
+    if (first_invalid_sublist_index != len) {
+        return Err{"Sublist layout index metadata contains out-of-range sublist indices."};
     }
 
     return Ok<void>{};
@@ -221,7 +261,7 @@ Result<void> validate_sublist_layout(BitstringLayout<N> const& bitstring_layout,
 
 template<usize N>
 Result<void> validate_sampling_target(BitstringLayout<N> const& bitstring_layout, SamplingTarget<N> const& sampling_target) {
-    FGBS_INTERNAL_VALIDATE_OR_RETURN(validate_bitstring_layout(bitstring_layout));
+    FGBS_VALIDATE_OR_RETURN(validate_bitstring_layout(bitstring_layout));
     if (sampling_target.correlator_cumulant_vec.size() != bitstring_layout.len) {
         return Err{"Target data has invalid correlator-cumulant vector length."};
     }

@@ -47,7 +47,7 @@ void generate_bitstring_info(BitstringLayout<N>& bitstring_layout, usize paralle
 
 template<usize N>
 Result<BitstringLayout<N>> generate_bitstring_layout(usize cutoff_order) {
-    FGBS_INTERNAL_VALIDATE_OR_RETURN(validate_cutoff_order<N>(cutoff_order));
+    FGBS_VALIDATE_OR_RETURN(validate_cutoff_order<N>(cutoff_order));
 
     BitstringLayout<N> bitstring_layout(cutoff_order);
     bitstring_layout.layout_bitstring_vec.resize(bitstring_layout.len);
@@ -66,7 +66,7 @@ Result<BitstringLayout<N>> generate_bitstring_layout(usize cutoff_order) {
 
 template<usize N>
 Result<CumulantLayout<N>> generate_cumulant_layout(usize cutoff_order) {
-    FGBS_INTERNAL_VALIDATE_OR_RETURN(validate_cutoff_order<N>(cutoff_order));
+    FGBS_VALIDATE_OR_RETURN(validate_cutoff_order<N>(cutoff_order));
 
     CumulantLayout<N> cumulant_layout(cutoff_order);
     cumulant_layout.cumulant_term_range_vec = {0};
@@ -80,6 +80,10 @@ Result<CumulantLayout<N>> generate_cumulant_layout(usize cutoff_order) {
         }
 
         for_each_partition(range.cbegin(), range.cend(), 0, [&](auto&& p) {
+            if (p.empty()) {
+                return;
+            }
+
             cumulant_layout.cumulant_term_vec.push_back(p.size());
             for (auto const& v : p) {
                 cumulant_layout.cumulant_order_vec.push_back(v.size());
@@ -97,7 +101,7 @@ Result<CumulantLayout<N>> generate_cumulant_layout(usize cutoff_order) {
 
 template<usize N>
 Result<SublistLayout<N>> generate_sublist_layout(BitstringLayout<N> const& bitstring_layout, usize last_stride) {
-    FGBS_INTERNAL_VALIDATE_OR_RETURN(validate_bitstring_layout(bitstring_layout));
+    FGBS_VALIDATE_OR_RETURN(validate_bitstring_layout(bitstring_layout));
 
     SublistLayout<N> sublist_layout(bitstring_layout.cutoff_order);
     const auto order_count = bitstring_layout.cutoff_order + 1;
@@ -110,23 +114,33 @@ Result<SublistLayout<N>> generate_sublist_layout(BitstringLayout<N> const& bitst
     sublist_layout.sublist_size_vec.resize(order_count);
     sublist_layout.sublist_offset_vec.resize(order_count + 1);
 
-    std::vector<usize> order_visit_counter_vec(order_count);
-    std::vector<usize> order_selected_counter_vec(order_count);
+    const auto thread_count = static_cast<usize>(::omp_get_max_threads());
+    std::vector<std::vector<usize>> visit_counts(thread_count, std::vector<usize>(order_count, 0));
 
-    for (usize i = 0; i < bitstring_layout.len; ++i) {
-        const auto order = bitstring_layout.order_vec[i];
-        const auto stride = order == sublist_layout.cutoff_order ? last_stride : usize{1};
-        const auto order_visit_index = order_visit_counter_vec[order]++;
-        if (order_visit_index % stride != 0) {
-            continue;
+    #pragma omp parallel default(none) shared(visit_counts, bitstring_layout) firstprivate(thread_count)
+    {
+        const auto thread_index = static_cast<usize>(::omp_get_thread_num());
+        auto& thread_visit_counts = visit_counts[thread_index];
+        const auto range_begin = (bitstring_layout.len * thread_index) / thread_count;
+        const auto range_end = (bitstring_layout.len * (thread_index + 1)) / thread_count;
+
+        for (usize i = range_begin; i < range_end; ++i) {
+            ++thread_visit_counts[static_cast<usize>(bitstring_layout.order_vec[i])];
         }
-
-        sublist_layout.sublist_index_vec[i] = order_selected_counter_vec[order]++;
     }
+
+    std::vector<std::vector<usize>> visit_offsets(thread_count, std::vector<usize>(order_count, 0));
 
     usize sublist_offset = 0;
     for (usize i = 0; i < order_count; ++i) {
-        const auto count = order_selected_counter_vec[i];
+        usize visit_count = 0;
+        for (usize j = 0; j < thread_count; ++j) {
+            visit_offsets[j][i] = visit_count;
+            visit_count += visit_counts[j][i];
+        }
+
+        const auto stride = i == sublist_layout.cutoff_order ? last_stride : usize{1};
+        const auto count = visit_count == 0 ? usize{0} : 1 + (visit_count - 1) / stride;
         sublist_layout.sublist_size_vec[i] = count;
         sublist_layout.sublist_offset_vec[i] = sublist_offset;
         sublist_offset += count;
@@ -135,6 +149,23 @@ Result<SublistLayout<N>> generate_sublist_layout(BitstringLayout<N> const& bitst
     sublist_layout.sublist_offset_vec[order_count] = sublist_offset;
     sublist_layout.layout_bitstring_sublists.resize(sublist_offset);
     sublist_layout.ones_sublists.resize(bitstring_layout.cutoff_order * sublist_offset);
+
+    #pragma omp parallel default(none) shared(sublist_layout, bitstring_layout, visit_offsets) firstprivate(last_stride, thread_count)
+    {
+        const auto thread_index = static_cast<usize>(::omp_get_thread_num());
+        auto visit_indices = visit_offsets[thread_index];
+        const auto range_begin = (bitstring_layout.len * thread_index) / thread_count;
+        const auto range_end = (bitstring_layout.len * (thread_index + 1)) / thread_count;
+
+        for (usize i = range_begin; i < range_end; ++i) {
+            const auto order = static_cast<usize>(bitstring_layout.order_vec[i]);
+            const auto stride = order == sublist_layout.cutoff_order ? last_stride : usize{1};
+            const auto order_visit_index = visit_indices[order]++;
+            if (order_visit_index % stride == 0) {
+                sublist_layout.sublist_index_vec[i] = order_visit_index / stride;
+            }
+        }
+    }
 
     #pragma omp parallel for default(none) shared(sublist_layout, bitstring_layout)
     for (usize i = 0; i < bitstring_layout.len; ++i) {

@@ -17,8 +17,8 @@ namespace fgbs {
 
 template<usize N>
 Result<std::vector<real>> compute_cumulants(BitstringLayout<N> const& bitstring_layout, CumulantLayout<N> const& cumulant_layout, std::vector<real> const& data, usize sample_count, bool from_cumulants) {
-    FGBS_INTERNAL_VALIDATE_OR_RETURN(validate_bitstring_layout(bitstring_layout));
-    FGBS_INTERNAL_VALIDATE_OR_RETURN(validate_cumulant_layout<N>(bitstring_layout, cumulant_layout));
+    FGBS_VALIDATE_OR_RETURN(validate_bitstring_layout(bitstring_layout));
+    FGBS_VALIDATE_OR_RETURN(validate_cumulant_layout<N>(bitstring_layout, cumulant_layout));
     if (data.size() != bitstring_layout.len) {
         return Err{"Input data has invalid length for cumulant computation."};
     }
@@ -32,7 +32,7 @@ Result<std::vector<real>> compute_cumulants(BitstringLayout<N> const& bitstring_
     auto cumulants_result = cpu::compute_cumulants<N>(bitstring_layout, cumulant_layout, data, sample_count, from_cumulants);
     #endif
 
-    FGBS_INTERNAL_VALIDATE_OR_RETURN_CTX(cumulants_result, "Failed to compute cumulants: ");
+    FGBS_VALIDATE_OR_RETURN_CTX(cumulants_result, "Failed to compute cumulants: ");
     return cumulants_result;
 }
 

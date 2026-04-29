@@ -190,3 +190,24 @@ TEST_CASE("Sublist layout only strides the highest order", "[stats][layout]") {
     const auto full_order2_count = static_cast<usize>(std::count(bitstring_layout.order_vec.cbegin(), bitstring_layout.order_vec.cend(), upto<100>{2}));
     REQUIRE(sublist_layout.sublist_size_vec[2] == (full_order2_count + 2) / 3);
 }
+
+TEST_CASE("Sublist layout preserves deterministic index assignment under striding", "[stats][layout]") {
+    auto bitstring_layout_result = generate_bitstring_layout<100>(2);
+    REQUIRE(bitstring_layout_result.ok());
+
+    auto const& bitstring_layout = bitstring_layout_result.value();
+    auto sublist_layout_result = generate_sublist_layout<100>(bitstring_layout, 3);
+    REQUIRE(sublist_layout_result.ok());
+
+    auto const& sublist_layout = sublist_layout_result.value();
+    std::vector<usize> order_visit_counts(sublist_layout.cutoff_order + 1, 0);
+
+    for (usize i = 0; i < bitstring_layout.len; ++i) {
+        const auto order = static_cast<usize>(bitstring_layout.order_vec[i]);
+        const auto stride = order == sublist_layout.cutoff_order ? usize{3} : usize{1};
+        const auto visit_index = order_visit_counts[order]++;
+        const auto expected_index = visit_index % stride == 0 ? visit_index / stride : INVALID_INDEX;
+
+        REQUIRE(sublist_layout.sublist_index_vec[i] == expected_index);
+    }
+}

@@ -10,7 +10,7 @@ namespace fgbs {
 
 template<typename T>
 void set_real_precision(T& ostream) {
-    ostream << std::setprecision(std::numeric_limits<real>::digits10);
+    ostream << std::setprecision(std::numeric_limits<real>::max_digits10);
 }
 
 }

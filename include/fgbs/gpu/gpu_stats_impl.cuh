@@ -3,15 +3,13 @@
 
 #include "fgbs/gpu/gpu_common_impl.cuh"
 
+#include "fgbs/core/stat_utils.hpp"
 #include "fgbs/core/thread_utils.hpp"
 
 #include <thread>
 #include <vector>
 
 namespace fgbs {
-
-template<typename T, typename V>
-std::vector<T> compute_sums(std::vector<std::vector<V>> const& vecs, T sum_divisor);
 
 namespace gpu {
 
@@ -51,10 +49,10 @@ Result<std::vector<real>> estimate_sample_correlator_sublists(SublistLayout<N> c
     const auto sample_count_fp = static_cast<real>(sample_count);
 
     if (device_count == 1) {
-        FGBS_INTERNAL_VALIDATE_OR_RETURN(cuda_result(cudaSetDevice(device_ids[0]), "GPU correlator estimation failed at cudaSetDevice"));
+        FGBS_VALIDATE_OR_RETURN(cuda_result(cudaSetDevice(device_ids[0]), "GPU correlator estimation failed at cudaSetDevice"));
 
         DeviceData<Bitstring<N>> d_samples(samples);
-        FGBS_INTERNAL_VALIDATE_OR_RETURN_CTX(validate_device_data(d_samples), "GPU correlator estimation failed: ");
+        FGBS_VALIDATE_OR_RETURN_CTX(validate_device_data(d_samples), "GPU correlator estimation failed: ");
 
         for (usize order = 0; order < order_count; ++order) {
             const auto sublist_size = sublist_layout.sublist_size_vec[order];
@@ -64,14 +62,14 @@ Result<std::vector<real>> estimate_sample_correlator_sublists(SublistLayout<N> c
 
             DeviceData<real> d_correlators(sublist_size);
             DeviceData<Bitstring<N>> d_correlator_bitstrings(sublist_layout.get_sublist(sublist_layout.layout_bitstring_sublists, order));
-            FGBS_INTERNAL_VALIDATE_OR_RETURN_CTX(validate_device_data(d_correlators, d_correlator_bitstrings), "GPU correlator estimation failed: ");
+            FGBS_VALIDATE_OR_RETURN_CTX(validate_device_data(d_correlators, d_correlator_bitstrings), "GPU correlator estimation failed: ");
 
-            FGBS_INTERNAL_VALIDATE_OR_RETURN_CTX(FGBS_INTERNAL_RUN_KERNEL(estimate_sample_parity_sums<FGBS_INTERNAL_EXPAND(N, real)>, 256, sublist_size, d_correlators.ptr(), sublist_size, d_samples.ptr(), sample_count, d_correlator_bitstrings.ptr(), sample_count_fp), "GPU correlator estimation failed: ");
+            FGBS_VALIDATE_OR_RETURN_CTX(FGBS_INTERNAL_RUN_KERNEL(estimate_sample_parity_sums<FGBS_INTERNAL_EXPAND(N, real)>, 256, sublist_size, d_correlators.ptr(), sublist_size, d_samples.ptr(), sample_count, d_correlator_bitstrings.ptr(), sample_count_fp), "GPU correlator estimation failed: ");
 
-            FGBS_INTERNAL_VALIDATE_OR_RETURN(cuda_result(cudaDeviceSynchronize(), "GPU correlator estimation failed at cudaDeviceSynchronize"));
+            FGBS_VALIDATE_OR_RETURN(cuda_result(cudaDeviceSynchronize(), "GPU correlator estimation failed at cudaDeviceSynchronize"));
 
             auto correlators = sublist_layout.get_sublist_mut(sample_correlator_sublists, order);
-            FGBS_INTERNAL_VALIDATE_OR_RETURN_CTX(d_correlators.copy_to_host(correlators.data()), "GPU correlator estimation failed: ");
+            FGBS_VALIDATE_OR_RETURN_CTX(d_correlators.copy_to_host(correlators.data()), "GPU correlator estimation failed: ");
         }
 
         return Ok<std::vector<real>>{std::move(sample_correlator_sublists)};
@@ -88,7 +86,7 @@ Result<std::vector<real>> estimate_sample_correlator_sublists(SublistLayout<N> c
                 return;
             }
 
-            FGBS_INTERNAL_THREAD_VALIDATE_OR_RETURN(thread_state, cuda_result(cudaSetDevice(device_ids[i]), "GPU correlator estimation failed at cudaSetDevice"));
+            FGBS_THREAD_VALIDATE_OR_RETURN(thread_state, cuda_result(cudaSetDevice(device_ids[i]), "GPU correlator estimation failed at cudaSetDevice"));
 
             const auto sample_chunk_begin = sample_chunk_indices[i];
             const auto sample_chunk_size = sample_chunk_indices[i + 1] - sample_chunk_begin;
@@ -97,7 +95,7 @@ Result<std::vector<real>> estimate_sample_correlator_sublists(SublistLayout<N> c
             }
 
             DeviceData<Bitstring<N>> d_samples(&samples[sample_chunk_begin], sample_chunk_size);
-            FGBS_INTERNAL_THREAD_VALIDATE_OR_RETURN_CTX(thread_state, validate_device_data(d_samples), "GPU correlator estimation failed: ");
+            FGBS_THREAD_VALIDATE_OR_RETURN_CTX(thread_state, validate_device_data(d_samples), "GPU correlator estimation failed: ");
 
             for (usize order = 0; order < order_count; ++order) {
                 const auto sublist_size = sublist_layout.sublist_size_vec[order];
@@ -107,14 +105,14 @@ Result<std::vector<real>> estimate_sample_correlator_sublists(SublistLayout<N> c
 
                 DeviceData<i64> d_parity_sums(sublist_size);
                 DeviceData<Bitstring<N>> d_correlator_bitstrings(sublist_layout.get_sublist(sublist_layout.layout_bitstring_sublists, order));
-                FGBS_INTERNAL_THREAD_VALIDATE_OR_RETURN_CTX(thread_state, validate_device_data(d_parity_sums, d_correlator_bitstrings), "GPU correlator estimation failed: ");
+                FGBS_THREAD_VALIDATE_OR_RETURN_CTX(thread_state, validate_device_data(d_parity_sums, d_correlator_bitstrings), "GPU correlator estimation failed: ");
 
-                FGBS_INTERNAL_THREAD_VALIDATE_OR_RETURN_CTX(thread_state, FGBS_INTERNAL_RUN_KERNEL(estimate_sample_parity_sums<FGBS_INTERNAL_EXPAND(N, i64)>, 256, sublist_size, d_parity_sums.ptr(), sublist_size, d_samples.ptr(), sample_chunk_size, d_correlator_bitstrings.ptr(), i64{1}), "GPU correlator estimation failed: ");
+                FGBS_THREAD_VALIDATE_OR_RETURN_CTX(thread_state, FGBS_INTERNAL_RUN_KERNEL(estimate_sample_parity_sums<FGBS_INTERNAL_EXPAND(N, i64)>, 256, sublist_size, d_parity_sums.ptr(), sublist_size, d_samples.ptr(), sample_chunk_size, d_correlator_bitstrings.ptr(), i64{1}), "GPU correlator estimation failed: ");
 
-                FGBS_INTERNAL_THREAD_VALIDATE_OR_RETURN(thread_state, cuda_result(cudaDeviceSynchronize(), "GPU correlator estimation failed at cudaDeviceSynchronize"));
+                FGBS_THREAD_VALIDATE_OR_RETURN(thread_state, cuda_result(cudaDeviceSynchronize(), "GPU correlator estimation failed at cudaDeviceSynchronize"));
 
                 auto parity_sums = sublist_layout.get_sublist_mut(parity_sum_sublists[i], order);
-                FGBS_INTERNAL_THREAD_VALIDATE_OR_RETURN_CTX(thread_state, d_parity_sums.copy_to_host(parity_sums.data()), "GPU correlator estimation failed: ");
+                FGBS_THREAD_VALIDATE_OR_RETURN_CTX(thread_state, d_parity_sums.copy_to_host(parity_sums.data()), "GPU correlator estimation failed: ");
             }
         }));
     }

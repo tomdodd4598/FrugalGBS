@@ -49,17 +49,17 @@ private:
     std::string _error;
 };
 
-#define FGBS_INTERNAL_THREAD_VALIDATE_OR_RETURN(THREAD_STATE, RESULT) \
-do {                                                                  \
-    auto&& _fgbs_result = (RESULT);                                   \
-    if (!_fgbs_result.ok()) {                                         \
-        (THREAD_STATE).set(_fgbs_result);                             \
-        return;                                                       \
-    }                                                                 \
-}                                                                     \
+#define FGBS_THREAD_VALIDATE_OR_RETURN(THREAD_STATE, RESULT) \
+do {                                                         \
+    auto&& _fgbs_result = (RESULT);                          \
+    if (!_fgbs_result.ok()) {                                \
+        (THREAD_STATE).set(_fgbs_result);                    \
+        return;                                              \
+    }                                                        \
+}                                                            \
 while (false)
 
-#define FGBS_INTERNAL_THREAD_VALIDATE_OR_RETURN_CTX(THREAD_STATE, RESULT, PREFIX)                              \
+#define FGBS_THREAD_VALIDATE_OR_RETURN_CTX(THREAD_STATE, RESULT, PREFIX)                                       \
 do {                                                                                                           \
     auto&& _fgbs_result = (RESULT);                                                                            \
     if (!_fgbs_result.ok()) {                                                                                  \
@@ -69,17 +69,17 @@ do {                                                                            
 }                                                                                                              \
 while (false)
 
-#define FGBS_INTERNAL_THREAD_VALIDATE_OR_BREAK(THREAD_STATE, RESULT) \
-do {                                                                 \
-    auto&& _fgbs_result = (RESULT);                                  \
-    if (!_fgbs_result.ok()) {                                        \
-        (THREAD_STATE).set(_fgbs_result);                            \
-        break;                                                       \
-    }                                                                \
-}                                                                    \
+#define FGBS_THREAD_VALIDATE_OR_BREAK(THREAD_STATE, RESULT) \
+do {                                                        \
+    auto&& _fgbs_result = (RESULT);                         \
+    if (!_fgbs_result.ok()) {                               \
+        (THREAD_STATE).set(_fgbs_result);                   \
+        break;                                              \
+    }                                                       \
+}                                                           \
 while (false)
 
-#define FGBS_INTERNAL_THREAD_VALIDATE_OR_BREAK_CTX(THREAD_STATE, RESULT, PREFIX)                               \
+#define FGBS_THREAD_VALIDATE_OR_BREAK_CTX(THREAD_STATE, RESULT, PREFIX)                                        \
 do {                                                                                                           \
     auto&& _fgbs_result = (RESULT);                                                                            \
     if (!_fgbs_result.ok()) {                                                                                  \

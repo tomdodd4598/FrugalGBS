@@ -22,7 +22,7 @@ namespace fgbs {
 #define FGBS_INTERNAL_DEFINE_MMPY_FORMAT_PTR0(MMPY, PTR) \
 template<typename T>                                     \
 std::string MMPY##_format(T PTR v) {                     \
-    return *v;                                           \
+    return v == nullptr ? "null" : *v;                   \
 }
 
 #define FGBS_INTERNAL_DEFINE_MMPY_FORMAT_PTR(PTR) \
