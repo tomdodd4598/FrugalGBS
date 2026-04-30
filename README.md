@@ -1,12 +1,14 @@
 FrugalGBS
 =========
 
+[![arXiv](https://img.shields.io/static/v1?label=arXiv&message=arXiv:2511.14923&color=active&style=flat-square)](https://arxiv.org/abs/2511.14923)
+
 Summary
 -------
 
 A C++/CUDA library for cumulant computation, double-elision sampling, and bitstring statistical analysis.
 
-Derived from the code used for the results of https://arxiv.org/abs/2511.14923.
+Derived from the code used for the results of ["A Fast and Frugal Gaussian Boson Sampling Emulator"](https://arxiv.org/abs/2511.14923).
 
 Locally install FrugalGBS for CPU project
 -----------------------------------------
@@ -71,11 +73,12 @@ cmake -S eigen -B build/eigen \
 cmake --install build/eigen
 ```
 
-2. Clone and locally configure xsimd:
+2. Clone and locally install xsimd:
 
 ```bash
 git clone https://github.com/xtensor-stack/xsimd.git
 cmake -S xsimd -B build/xsimd
+cmake --install build/xsimd
 ```
 
 3. Clone and locally install Catch2:
